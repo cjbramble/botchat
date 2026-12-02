@@ -1,5 +1,5 @@
 resource "aws_ecr_repository" "app" {
-  for_each = toset(["chat", "game", "bots"])
+  for_each = toset(["chat", "game", "bots", "airflow"])
 
   name                 = "botchat/${each.key}"
   image_tag_mutability = "IMMUTABLE" # a tag always means the same image

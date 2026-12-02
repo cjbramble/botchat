@@ -29,3 +29,7 @@ output "db_host" {
 output "db_master_secret_arn" {
   value = aws_db_instance.main.master_user_secret[0].secret_arn
 }
+
+output "lake_bucket" {
+  value = aws_s3_bucket.lake.bucket
+}

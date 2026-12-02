@@ -46,4 +46,10 @@ expect_policy INFRA-IAM-06 implicitDeny "$CHAT"   sqs:SendMessage    "$NOTICES"
 expect_role   INFRA-IAM-07 allowed      "$LAMBDA" sqs:SendMessage    "$NOTICES"
 expect_role   INFRA-IAM-08 implicitDeny "$LAMBDA" sqs:SendMessage    "$LEVELS"
 expect_role   INFRA-IAM-09 implicitDeny "$LAMBDA" sqs:ReceiveMessage "$LEVELS"
+
+LAKE=$(policy_doc botchat-lake)
+BUCKET=$(terraform output -raw lake_bucket)
+expect_policy INFRA-IAM-10 allowed      "$LAKE" s3:PutObject        "arn:aws:s3:::$BUCKET/warehouse/x"
+expect_policy INFRA-IAM-11 implicitDeny "$LAKE" s3:PutObject        "arn:aws:s3:::some-other-bucket/x"
+expect_policy INFRA-IAM-12 implicitDeny "$LAKE" glue:DeleteDatabase "arn:aws:glue:us-east-1:$ACCOUNT:database/botchat_raw"
 exit $FAILED
