@@ -43,4 +43,4 @@ configMapGenerator:
 images:
   - name: airflow
     newName: 867169974753.dkr.ecr.us-east-1.amazonaws.com/botchat/airflow
-    newTag: "2d85b48beee9"
+    newTag: "f14665423409"
