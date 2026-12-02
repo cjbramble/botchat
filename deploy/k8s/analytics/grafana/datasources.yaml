@@ -1,0 +1,18 @@
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    type: prometheus
+    uid: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+  # Athena queries the Iceberg tables in Glue. Credentials: the instance role (IMDSv2).
+  - name: Athena
+    type: grafana-athena-datasource
+    uid: athena
+    jsonData:
+      authType: default
+      defaultRegion: us-east-1
+      catalog: AwsDataCatalog
+      database: botchat_daily
+      workgroup: botchat

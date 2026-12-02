@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: analytics
+---
+# Airflow's image is ours, in ECR: pull it with the secret deploy.sh refreshes.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: airflow
+imagePullSecrets:
+  - name: ecr
+automountServiceAccountToken: false
+---
+# Everything else here uses public images and never calls the Kubernetes API.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: analytics
+automountServiceAccountToken: false

@@ -1,0 +1,78 @@
+# Nothing may connect to anything in analytics unless a policy below allows it.
+# (kubectl port-forward isn't affected: it enters the pod through the node, not the network.)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress"]
+---
+# Kafka: Debezium writes, Spark (in the Airflow pod) reads, the exporter counts.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: kafka-clients
+spec:
+  podSelector:
+    matchLabels:
+      app: kafka
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector: { matchLabels: { app: connect } }
+        - podSelector: { matchLabels: { app: airflow } }
+        - podSelector: { matchLabels: { app: kafka-exporter } }
+      ports:
+        - { port: 9092, protocol: TCP }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: exporter-from-prometheus
+spec:
+  podSelector:
+    matchLabels:
+      app: kafka-exporter
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector: { matchLabels: { app: prometheus } }
+      ports:
+        - { port: 9308, protocol: TCP }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: prometheus-from-grafana
+spec:
+  podSelector:
+    matchLabels:
+      app: prometheus
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector: { matchLabels: { app: grafana } }
+      ports:
+        - { port: 9090, protocol: TCP }
+---
+# Only Airflow (Spark) and Grafana (Athena) call AWS, so keep every other pod away from
+# the instance's credentials: anything in the cluster and anywhere on the internet,
+# except the metadata service.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: no-instance-metadata
+spec:
+  podSelector:
+    matchExpressions:
+      - { key: app, operator: NotIn, values: ["airflow", "grafana"] }
+  policyTypes: ["Egress"]
+  egress:
+    - to:
+        - namespaceSelector: {} # every pod: Kafka, CoreDNS
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 169.254.169.254/32

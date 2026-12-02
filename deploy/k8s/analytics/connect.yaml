@@ -1,0 +1,60 @@
+# Kafka Connect with the Debezium connectors. Its REST API is reached by port-forward only.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: connect
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: connect
+  template:
+    metadata:
+      labels:
+        app: connect
+    spec:
+      serviceAccountName: analytics
+      containers:
+        - name: connect
+          image: quay.io/debezium/connect:3.7
+          env:
+            - { name: BOOTSTRAP_SERVERS, value: "kafka:9092" }
+            - { name: GROUP_ID, value: botchat-connect }
+            - { name: CONFIG_STORAGE_TOPIC, value: connect_configs }
+            - { name: OFFSET_STORAGE_TOPIC, value: connect_offsets }
+            - { name: STATUS_STORAGE_TOPIC, value: connect_statuses }
+            - { name: CONNECT_CONFIG_STORAGE_REPLICATION_FACTOR, value: "1" }
+            - { name: CONNECT_OFFSET_STORAGE_REPLICATION_FACTOR, value: "1" }
+            - { name: CONNECT_STATUS_STORAGE_REPLICATION_FACTOR, value: "1" }
+            - { name: HEAP_OPTS, value: "-Xms256m -Xmx768m" }
+            - { name: CONNECT_CONFIG_PROVIDERS, value: env }
+            - name: CONNECT_CONFIG_PROVIDERS_ENV_CLASS
+              value: org.apache.kafka.common.config.provider.EnvVarConfigProvider
+          envFrom:
+            - configMapRef: { name: connect } # CDC_DB_HOST, CDC_DB_USER, CDC_DB_SSL*
+            - secretRef: { name: cdc } # CDC_DB_PASSWORD, created by hand (17.3)
+          ports:
+            - { name: rest, containerPort: 8083 }
+          readinessProbe:
+            httpGet: { path: /, port: rest }
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 100m, memory: 768Mi }
+            limits: { memory: 1Gi }
+          volumeMounts:
+            - { name: rds-ca, mountPath: /etc/rds, readOnly: true }
+      volumes:
+        - name: rds-ca
+          configMap: { name: rds-ca }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: connect
+spec:
+  selector:
+    app: connect
+  ports:
+    - { name: rest, port: 8083, targetPort: rest }

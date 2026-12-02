@@ -1,0 +1,46 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# The analytics side-car on the instance's k3s, in its own namespace.
+namespace: analytics
+
+resources:
+  - namespace.yaml
+  - kafka.yaml
+  - connect.yaml
+  - airflow.yaml
+  - monitoring.yaml
+  - network-policies.yaml
+
+configMapGenerator:
+  - name: connect
+    literals:
+      - CDC_DB_HOST=botchat.coxiwgwe80ii.us-east-1.rds.amazonaws.com
+      - CDC_DB_USER=debezium
+      - CDC_DB_SSLMODE=verify-full
+      - CDC_DB_SSLROOTCERT=/etc/rds/global-bundle.pem
+  - name: airflow
+    literals:
+      - LAKE_CATALOG=glue
+      - LAKE_WAREHOUSE=s3://botchat-lake-867169974753/warehouse
+      - KAFKA_BOOTSTRAP=kafka:9092
+      - AWS_REGION=us-east-1
+      - SPARK_DRIVER_MEMORY=2g
+  - name: rds-ca
+    files:
+      - global-bundle.pem
+  - name: prometheus
+    files:
+      - grafana/prometheus.yml
+  - name: grafana-provisioning
+    files:
+      - grafana/datasources.yaml
+      - grafana/dashboards.yaml
+  - name: grafana-dashboards
+    files:
+      - grafana/pipeline.json
+
+images:
+  - name: airflow
+    newName: 867169974753.dkr.ecr.us-east-1.amazonaws.com/botchat/airflow
+    newTag: "none"
