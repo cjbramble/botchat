@@ -31,8 +31,8 @@ defmodule Chat.Release do
   end
 
   @doc """
-  Creates any bots in a personas TOML file that don't exist yet, issues a
-  fresh token for every bot (revoking its old ones), and prints one
+  Creates any bots in a personas TOML file that don't exist yet, records each
+  bot's persona, issues a fresh token for every bot (revoking its old ones), and prints one
   `BOT_TOKEN_<NICK>=<token>` line per bot for the bot runner's env file.
   """
   def seed_bots(path) do
@@ -41,8 +41,9 @@ defmodule Chat.Release do
 
     {:ok, _, _} =
       Ecto.Migrator.with_repo(Chat.Repo, fn _repo ->
-        for %{"nick" => nick} <- bots do
+        for %{"nick" => nick, "persona" => persona} <- bots do
           user = Accounts.get_user_by_nick(nick) || create_bot!(nick)
+          {:ok, user} = Accounts.set_persona(user, persona)
           Accounts.revoke_bot_tokens(user)
           IO.puts("BOT_TOKEN_#{String.upcase(nick)}=#{Accounts.issue_bot_token(user)}")
         end

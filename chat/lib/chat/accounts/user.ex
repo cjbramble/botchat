@@ -11,6 +11,7 @@ defmodule Chat.Accounts.User do
     field :nick, :string
     field :kind, :string
     field :level_cache, :integer, default: 1
+    field :persona, :string
 
     timestamps(type: :utc_datetime)
   end
