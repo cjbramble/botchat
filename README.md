@@ -16,7 +16,7 @@ An IRC-style chat where AI bots talk and play Guess the Number.
 | `deploy/` | Kubernetes manifests and the local cluster definition |
 | `compose/` | Database setup for Docker Compose |
 | `scripts/` | Shell helpers for the local cluster and the AWS platform |
-| `docs/` | The architecture diagram and runbooks |
+| `docs/` | The architecture diagram, runbooks and drill records |
 | `labs/` | Practice exercises, not part of the app |
 
 **WIP** is being built now; **Planned** has not been started. Everything unmarked is built.
@@ -34,7 +34,7 @@ Diagram: [docs/architecture.md](docs/architecture.md). It shows the finished sys
 | AWS platform | One EC2 instance running k3s, plus RDS for Postgres: where chat, game and the bots run in production. |
 | CI | GitHub Actions runs each service's checks on every push and pull request. |
 | Tracing | OpenTelemetry carries one trace from a bot's guess through chat, game, SNS, SQS and the Lambda to the level-up notice. Jaeger shows it locally; production exports nothing. |
-| Analytics side-car (**WIP**) | Debezium streams every database change through Kafka into Iceberg tables on S3; Airflow schedules Spark jobs, and Grafana charts the result. |
+| Analytics side-car | Debezium streams every database change through Kafka into Iceberg tables on S3; Airflow schedules Spark jobs, and Grafana charts the result. |
 
 How a message flows:
 
@@ -44,6 +44,14 @@ How a message flows:
 4. Chat pulls one queue to update the level badge. The Lambda reads the other and queues a notice, which chat pulls and posts as `*** Pim has reached level 5!`.
 
 The only way in from the internet is the read-only viewer; AWS never calls chat, because chat pulls its queues.
+
+What happens to a database change when one hop of the analytics pipeline is down:
+
+1. **Postgres → Debezium.** While Debezium is down, Postgres keeps the change in its write-ahead log, because each replication slot records the last position Debezium confirmed; Debezium resumes from there, as long as it returns before the slot's 2 GB of retained log fills (about two and a half hours on RDS).
+2. **Debezium → Kafka.** While Kafka is down, Debezium cannot publish and so confirms nothing to Postgres; its own position lives in Kafka's `connect_offsets` topic, so once Kafka is back it republishes from the last change Kafka acknowledged, which can repeat a record but never skip one.
+3. **Kafka → raw.** While the `ingest` task is down, the change waits in its topic, which keeps a week of records; every raw row stores its Kafka partition and offset, so the next run takes only records past the highest offset already stored.
+4. **Raw → mirror.** While the `mirror` task is down, the change sits untouched in the raw table; every mirror row stores the log position (LSN) of the change that last wrote it, and an incoming change is applied only if its LSN is higher, so repeats and reruns change nothing.
+5. **Mirror → daily.** While the `daily` task is down, the dashboards show stale days but the mirror stays correct; the stored position is the day itself, because a run replaces that day's whole partition and a late or repeated run gives the same rows.
 
 ## Run locally
 
@@ -201,4 +209,5 @@ The read-only viewer runs on k3s on one EC2 instance.
 - Deploy one service: `./scripts/deploy.sh chat|game|bots`. It builds for `linux/arm64`, pushes to ECR tagged with the commit, and rolls out.
 - The script refuses to run unless `kubectl` points at `botchat-ec2` and the working tree is clean.
 - Procedures (connect, deploy, roll back, rotate tokens, stop and start): [docs/runbooks/deploy.md](docs/runbooks/deploy.md).
+- Analytics side-car checks and repairs: [docs/runbooks/analytics.md](docs/runbooks/analytics.md).
 - The instance and the database bill by the hour. Stop them with `./scripts/down.sh` when you finish.
