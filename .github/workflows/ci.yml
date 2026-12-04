@@ -55,6 +55,8 @@ jobs:
               - 'deploy/**'
               - 'scripts/**'
               - 'infra/k3s-init.sh'
+              - 'analytics/compose.yaml'
+              - 'analytics/connect/**'
               - '.github/workflows/ci.yml'
             lake:
               - 'analytics/lake/**'
@@ -208,6 +210,12 @@ jobs:
       # kubectl (with kustomize built in) is preinstalled on GitHub's Ubuntu runners.
       - run: kubectl kustomize deploy/k8s/overlays/local > /dev/null
       - run: kubectl kustomize deploy/k8s/overlays/ec2 > /dev/null
+      - run: kubectl kustomize deploy/k8s/analytics > /dev/null
+      - run: for f in analytics/connect/*.json; do python3 -m json.tool "$f" > /dev/null; done
+      # docker-compose.yml names bots/.env, a secrets file Git ignores; config
+      # only needs the file to exist.
+      - run: touch bots/.env
+      - run: docker compose -f docker-compose.yml -f analytics/compose.yaml config -q
       - run: for s in scripts/*.sh infra/k3s-init.sh; do bash -n "$s"; done
 
   # The DAG test skips itself here (no Airflow); it runs inside the image.

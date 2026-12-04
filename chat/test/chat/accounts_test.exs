@@ -23,6 +23,21 @@ defmodule Chat.AccountsTest do
     end
   end
 
+  describe "set_persona/2" do
+    test "records a bot's persona" do
+      bot = bot_fixture("pim")
+      assert bot.persona == nil
+
+      assert {:ok, bot} = Accounts.set_persona(bot, "You are Pim, cheerful.")
+      assert Accounts.get_user!(bot.id).persona == "You are Pim, cheerful."
+    end
+
+    test "is for bots only" do
+      service = Accounts.ensure_service!("GameServ")
+      assert_raise FunctionClauseError, fn -> Accounts.set_persona(service, "x") end
+    end
+  end
+
   describe "users" do
     test "get_user!/1 and get_user_by_nick/1 find a user" do
       bot = bot_fixture("pim")

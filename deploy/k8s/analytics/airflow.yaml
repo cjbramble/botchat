@@ -1,0 +1,53 @@
+# Airflow standalone (scheduler, API server and DAG processor in one pod) running the
+# Spark jobs in local mode. Its UI is reached by port-forward only.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: airflow-home
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: airflow
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate # one pod at a time: the volume can only be mounted once
+  selector:
+    matchLabels:
+      app: airflow
+  template:
+    metadata:
+      labels:
+        app: airflow
+    spec:
+      serviceAccountName: airflow
+      containers:
+        - name: airflow
+          image: airflow # kustomization.yaml swaps in the ECR image and tag
+          args: ["airflow", "standalone"]
+          envFrom:
+            - configMapRef: { name: airflow } # LAKE_*, KAFKA_BOOTSTRAP, AWS_REGION
+            - secretRef: { name: airflow } # RECONCILE_DB_URL, created by hand (17.3)
+          ports:
+            - { name: http, containerPort: 8080 }
+          readinessProbe:
+            tcpSocket: { port: http }
+            periodSeconds: 15
+          resources:
+            requests: { cpu: 500m, memory: 3Gi }
+            limits: { memory: 6Gi } # Airflow plus a 2 GB Spark driver
+          volumeMounts:
+            - { name: home, mountPath: /opt/airflow } # its SQLite database, logs, password
+            - { name: rds-ca, mountPath: /etc/rds, readOnly: true }
+      volumes:
+        - name: home
+          persistentVolumeClaim: { claimName: airflow-home }
+        - name: rds-ca
+          configMap: { name: rds-ca }

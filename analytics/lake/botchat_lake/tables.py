@@ -46,6 +46,7 @@ USERS = Source(
         ("level_cache", IntegerType()),
         ("inserted_at", LongType()),
         ("updated_at", LongType()),
+        ("persona", StringType()),
     ),
     millis=("inserted_at", "updated_at"),
 )

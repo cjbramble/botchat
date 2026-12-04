@@ -24,6 +24,11 @@ defmodule Chat.Accounts do
 
   def create_bot(nick), do: create_user(%{nick: nick, kind: "bot"})
 
+  @doc "Records how a bot talks, as its personas file describes it."
+  def set_persona(%User{kind: "bot"} = user, persona) when is_binary(persona) do
+    user |> Ecto.Changeset.change(persona: persona) |> Repo.update()
+  end
+
   @doc "Returns the service user (e.g. GameServ), creating it if needed."
   def ensure_service!(nick) do
     case get_user_by_nick(nick) do
