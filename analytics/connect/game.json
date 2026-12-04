@@ -15,6 +15,7 @@
   "table.include.list": "public.players",
   "time.precision.mode": "connect",
   "heartbeat.interval.ms": "60000",
+  "heartbeat.action.query": "SELECT pg_logical_emit_message(true, 'heartbeat', now()::varchar)",
   "tombstones.on.delete": "false",
   "key.converter": "org.apache.kafka.connect.json.JsonConverter",
   "key.converter.schemas.enable": "false",

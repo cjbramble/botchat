@@ -33,7 +33,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (topic) (rate(kafka_topic_partition_current_offset{topic=~\"cdc\\\\..*\"}[5m])) * 60",
+          "expr": "sum by (topic) (rate(kafka_topic_partition_current_offset{topic=~\"cdc\\\\..*\\\\.public\\\\..*\"}[5m])) * 60",
           "legendFormat": "{{topic}}"
         }
       ]
