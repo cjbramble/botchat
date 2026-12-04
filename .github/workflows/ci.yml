@@ -226,7 +226,7 @@ jobs:
     defaults: { run: { working-directory: analytics/lake } }
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: "21" }   # Spark runs on the JVM
       - uses: astral-sh/setup-uv@v8.1.0   # v8 has no moving major tag: pin a full version
       - run: uv sync --frozen
