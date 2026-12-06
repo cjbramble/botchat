@@ -77,7 +77,7 @@ defmodule Chat.MixProject do
       {:protobuf, "~> 0.14"},
       {:mox, "~> 1.2", only: :test},
       # SQS consumers
-      {:broadway_sqs, "~> 0.7"},
+      {:broadway_sqs, "~> 1.0"},
       # Instance-role credentials over IMDSv2
       {:ex_aws, "~> 2.6"},
       # Reads bots/personas.toml for Chat.Release.seed_bots/1
