@@ -18,5 +18,3 @@ __pycache__/
 .idea/
 .vscode/*
 !.vscode/extensions.json
-
-/Bot_Chat_Build_Guide
