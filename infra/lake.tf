@@ -7,6 +7,8 @@ locals {
 # Iceberg's data and metadata files (warehouse/) and Athena's query results (athena-results/).
 resource "aws_s3_bucket" "lake" {
   bucket = "botchat-lake-${data.aws_caller_identity.current.account_id}"
+
+  force_destroy = true # the project is retired: destroy empties the bucket first
 }
 
 resource "aws_s3_bucket_public_access_block" "lake" {

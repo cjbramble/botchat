@@ -54,7 +54,8 @@ resource "aws_db_instance" "main" {
 
   backup_retention_period    = 7
   auto_minor_version_upgrade = true
-  deletion_protection        = true
-  skip_final_snapshot        = false
-  final_snapshot_identifier  = "botchat-final"
+  # The project is retired: let destroy delete the database and its backups outright.
+  deletion_protection      = false
+  skip_final_snapshot      = true
+  delete_automated_backups = true
 }

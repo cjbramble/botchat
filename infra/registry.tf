@@ -3,6 +3,7 @@ resource "aws_ecr_repository" "app" {
 
   name                 = "botchat/${each.key}"
   image_tag_mutability = "IMMUTABLE" # a tag always means the same image
+  force_delete         = true        # the project is retired: destroy deletes the images too
   image_scanning_configuration {
     scan_on_push = true
   }
